@@ -1,20 +1,25 @@
-/* MUSIC PLAYER */
+/* MUSIC PLAYER
+   Strategy: start MUTED (browser allows this), show unmute button.
+   Once user unmutes, we have full audio permission for the session. */
 var YT_VIDEO_ID = 'fGklW_t2oag';
 var START_SEC   = 43;
 var ytPlaying   = true;
+var ytMuted     = true;
 var ytReady     = false;
 var ytPlayer    = null;
 
-/* Inject iframe src on user gesture — this is the key fix for autoplay */
 function loadYTApi() {
   var frame = document.getElementById('yt-frame');
-  frame.src = 'https://www.youtube.com/embed/' + YT_VIDEO_ID
-    + '?autoplay=1&start=' + START_SEC
-    + '&loop=1&playlist=' + YT_VIDEO_ID
-    + '&controls=0&disablekb=1&fs=0&iv_load_policy=3'
-    + '&modestbranding=1&rel=0&playsinline=1&enablejsapi=1';
+  frame.src = 'https://www.youtube.com/embed/fGklW_t2oag'
+    + '?si=776Byjpnpx0zNFVD'
+    + '&autoplay=1&mute=1&start=41'
+    + '&loop=1&playlist=fGklW_t2oag'
+    + '&controls=0&disablekb=1&fs=0'
+    + '&iv_load_policy=3&modestbranding=1'
+    + '&rel=0&playsinline=1&enablejsapi=1'
+    + '&origin=' + encodeURIComponent(location.origin);
 
-  /* Also try YT IFrame API for play/pause control */
+  /* Load IFrame API for unmute/pause control */
   if (!window.YT) {
     var tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
@@ -31,22 +36,23 @@ function initYTPlayer() {
       onReady: function(e) {
         ytReady = true;
         ytPlaying = true;
-        e.target.setVolume(70);
+        ytMuted = true;
+        e.target.setVolume(80);
+        /* Show unmute prompt */
+        document.getElementById('unmuteBtn').classList.remove('hidden');
       },
       onStateChange: function(e) {
         if (e.data === YT.PlayerState.PLAYING) {
           ytPlaying = true;
           document.getElementById('musicEq').classList.remove('paused');
           document.getElementById('musicToggle').textContent = '⏸';
-        } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
+        } else if (e.data === YT.PlayerState.PAUSED) {
           ytPlaying = false;
           document.getElementById('musicEq').classList.add('paused');
           document.getElementById('musicToggle').textContent = '▶';
-          /* Loop manually if ended */
-          if (e.data === YT.PlayerState.ENDED) {
-            e.target.seekTo(START_SEC);
-            e.target.playVideo();
-          }
+        } else if (e.data === YT.PlayerState.ENDED) {
+          e.target.seekTo(START_SEC);
+          e.target.playVideo();
         }
       }
     }
@@ -54,7 +60,7 @@ function initYTPlayer() {
 }
 
 window.onYouTubeIframeAPIReady = function() {
-  if (ytPlayer) return; /* already inited via iframe src */
+  if (ytPlayer) return;
   initYTPlayer();
 };
 
@@ -66,12 +72,23 @@ function startExperience() {
   loadYTApi();
 }
 
+function unmuteMusic() {
+  if (ytReady && ytPlayer) {
+    ytPlayer.unMute();
+    ytPlayer.setVolume(80);
+  }
+  ytMuted = false;
+  document.getElementById('unmuteBtn').classList.add('hidden');
+  document.getElementById('musicToggle').textContent = '⏸';
+}
+
 function toggleMusic() {
+  /* If still muted, treat toggle as unmute */
+  if (ytMuted) { unmuteMusic(); return; }
+
   if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
-    /* Control via IFrame API */
     if (ytPlaying) { ytPlayer.pauseVideo(); } else { ytPlayer.playVideo(); }
   } else {
-    /* Fallback: reload iframe to resume, or blank to pause */
     var frame = document.getElementById('yt-frame');
     if (ytPlaying) {
       frame.src = 'about:blank';

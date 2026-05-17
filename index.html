@@ -23,10 +23,13 @@
 
 <!-- HIDDEN YT PLAYER -->
 <iframe id="yt-frame"
+  width="560" height="315"
   src="about:blank"
-  allow="autoplay; encrypted-media; gyroscope; picture-in-picture"
-  allowfullscreen
-  frameborder="0">
+  title="YouTube video player"
+  frameborder="0"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerpolicy="strict-origin-when-cross-origin"
+  allowfullscreen>
 </iframe>
 
 <!-- MUSIC BAR -->
@@ -35,6 +38,7 @@
     <span></span><span></span><span></span><span></span><span></span>
   </div>
   <div class="music-title">🎵 Untuk Sayang</div>
+  <button class="unmute-btn hidden" id="unmuteBtn" onclick="unmuteMusic()">🔇 Tap untuk suara</button>
   <button class="music-toggle" id="musicToggle" onclick="toggleMusic()">⏸</button>
 </div>
 
